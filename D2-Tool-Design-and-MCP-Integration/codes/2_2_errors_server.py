@@ -61,3 +61,15 @@ async def main():
 
 
 asyncio.run(main())
+
+# ---------------------------------------------------------------------------
+# Sample output: make run 2_2
+# ("Tool 'refund' failed" lines are the SDK's own log, printed to stderr)
+# ---------------------------------------------------------------------------
+# Tool 'refund' failed: 'Error executing tool refund: {"errorCategory": "validation", "isRetryable": false, "message": "order_id must look like ORD-123", "got": "123"}'
+# True Error executing tool refund: {"errorCategory": "validation", "isRetryable": false, "message": "order_id must look like ORD-123", "got": "123"}
+# Tool 'refund' failed: 'Error executing tool refund: {"errorCategory": "business", "isRetryable": false, "message": "Over the $500 agent limit.", "customer_message": "A specialist will review this refund within 24 hours."}'
+# True Error executing tool refund: {"errorCategory": "business", "isRetryable": false, "message": "Over the $500 agent limit.", "customer_message": "A specialist will review this refund within 24 hours."}
+# Tool 'refund' failed: 'Error executing tool refund: {"errorCategory": "transient", "isRetryable": true, "message": "Payment gateway timeout after 10 s.", "retry_after_s": 2}'
+# True Error executing tool refund: {"errorCategory": "transient", "isRetryable": true, "message": "Payment gateway timeout after 10 s.", "retry_after_s": 2}
+# False {"refunded": 50.0, "order_id": "ORD-9"}

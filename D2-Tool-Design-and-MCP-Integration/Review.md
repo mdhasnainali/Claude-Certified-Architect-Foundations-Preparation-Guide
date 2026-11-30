@@ -28,14 +28,14 @@ CUSTOMERS = {"ana@example.com": {"customer_id": "C7", "verified": True}}
 ORDERS = {"ORD-9": {"customer_id": "C7", "total": 650.0, "status": "delivered", "month": "2026-10"}}
 DB_UP = True  # set False to simulate an outage
 
-def ok(data) -> dict:
-    return {"content": [{"type": "text", "text": json.dumps(data)}]}
+def reply(data: dict | list, error: bool = False) -> dict:
+    return {"content": [{"type": "text", "text": json.dumps(data)}], "is_error": error}
 
 def structured_error(category: str, retryable: bool, message: str, **details) -> dict:
     body = {"errorCategory": category, "isRetryable": retryable, "message": message, **details}
-    return {"content": [{"type": "text", "text": json.dumps(body)}], "is_error": True}
+    return reply(body, error=True)
 ```
-In Agent SDK custom tools you return `"is_error": True` (the in-process server turns it into MCP `isError`).
+`reply` stays from L1, because the L1 tools you keep still call it. In Agent SDK custom tools you return `"is_error": True` (the in-process server turns it into MCP `isError`).
 
 ## When to use · gotchas
 Fast mapping from question words to the D2 answer:
@@ -76,8 +76,8 @@ async def lookup_order(args):
         return structured_error("transient", True, "Order database timeout.", retry_after_s=2)
     order = ORDERS.get(args["order_id"])
     if not order:  # the query worked, there is just no match: a result, not an error
-        return ok({"found": False, "order_id": args["order_id"], "hint": "Ask the customer to check the number."})
-    return ok({"found": True, **order})
+        return reply({"found": False, "order_id": args["order_id"], "hint": "Ask the customer to check the number."})
+    return reply({"found": True, **order})
 
 @tool("get_order_history", "List ALL orders of one verified customer, newest first (number, "
       "month, total, status). Use for 'my past orders', 'what did I buy in October'. Does not "
@@ -86,7 +86,7 @@ async def get_order_history(args):
     if not DB_UP:
         return structured_error("transient", True, "Order database timeout.", retry_after_s=2)
     # an empty list is a valid answer ("no orders yet"), NOT an error
-    return ok([{"order_id": order_id, **order} for order_id, order in ORDERS.items()
+    return reply([{"order_id": order_id, **order} for order_id, order in ORDERS.items()
                if order["customer_id"] == args["customer_id"]])
 ```
 Then add `get_order_history` to the `create_sdk_mcp_server(..., tools=[...])` list. In `support_agent.py`: add `"get_order_history"` to the `allowed_tools` names, use the matcher `f"{TOOL_PREFIX}lookup_order|{TOOL_PREFIX}get_order_history|{TOOL_PREFIX}process_refund"` for `require_verified`, and inside `run_session()`'s loop add:
